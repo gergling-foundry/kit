@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { relative } from "node:path";
-import { AsyncReducer, stackReducersAsync } from "@/core";
-import { normalizeRepoPath } from "@/schema";
+import {
+  AsyncReducer,
+  normaliseFilePath,
+  stackReducersAsync
+} from "@/core";
 import { resolveLocalTsImport } from "@/node/file";
 import { ContextBaseAction, ContextState } from "../types";
 
@@ -24,7 +27,7 @@ const createImportReducer = (
     );
     if (!resolvedImportAbs || resolvedImportAbs === targetAbs) return state;
 
-    const relImportPath = normalizeRepoPath(relative(rootDir, resolvedImportAbs));
+    const relImportPath = normaliseFilePath(relative(rootDir, resolvedImportAbs));
 
     // Pure deduplication via existing reducer state (no external mutable Set)
     const alreadyProcessed =

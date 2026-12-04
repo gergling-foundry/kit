@@ -39,10 +39,11 @@ export async function applyAndVerifyProposal(
   options: VerifyProposalOptions = {}
 ): Promise<VerificationResult> {
   const {
-    rootDir,
-    maxLines,
+    allowFailingTests,
     maxLineDelta,
+    maxLines,
     rollbackOnFailure,
+    rootDir,
     runTests,
     tsconfigPath,
   } = verifyProposalOptionsSchema.decode(options);
@@ -113,18 +114,33 @@ export async function applyAndVerifyProposal(
 
       const testCheck = await runProjectCommand(vitestArgs, rootDir);
       if (!testCheck.ok) {
-        if (rollbackOnFailure) await rollback();
+        if (!options.allowFailingTests) {
+          if (rollbackOnFailure) await rollback();
+          return {
+            ok: false,
+            stage: 'tests',
+            reason: [
+              'Vitest verification failed',
+              rollbackOnFailure ? '; changes were reverted' : '',
+              '.',
+            ].join(''),
+            details: testCheck.output,
+          };
+        }
         return {
-          ok: false,
-          stage: 'tests',
-          reason: 'Vitest verification failed; changes were reverted.',
-          details: testCheck.output,
+          ok: true,
+          draft: true,
+          targetOutputPath,
+          lineCount: newLines,
+          lineDelta,
+          testDetails: testCheck.output,
         };
       }
     }
 
     return {
       ok: true,
+      draft: false,
       targetOutputPath,
       lineCount: newLines,
       lineDelta,

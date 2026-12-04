@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 import z from "zod";
 
 export const verifyProposalOptionsSchema = z.object({
+  allowFailingTests: z.boolean().default(false)
+    .describe('Keep file on disk and mark ready for a Draft PR even if Vitest assertions fail (default: false)'),
   maxLineDelta: z.number().default(120)
     .describe('Maximum allowed line-count change relative to the existing file (default: 120)'),
   maxLines: z.number().default(250)
@@ -22,15 +24,17 @@ export type VerifyProposalOptions = z.input<typeof verifyProposalOptionsSchema>;
 
 export type VerificationResult = (
   | {
+    draft: boolean;
     ok: true;
-    targetOutputPath: string;
     lineCount: number;
     lineDelta: number;
+    targetOutputPath: string;
+    testDetails?: string;
   }
   | {
-    ok: false;
-    stage: 'empty-output' | 'size-limit' | 'typecheck' | 'tests';
-    reason: string;
     details?: string;
+    ok: false;
+    reason: string;
+    stage: 'empty-output' | 'size-limit' | 'typecheck' | 'tests';
   }
 );
