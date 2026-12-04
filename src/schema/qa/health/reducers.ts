@@ -1,5 +1,6 @@
-import { normaliseFilePath, ReducerStack } from "@/core";
+import { Mandatory, normaliseFilePath, ReducerStack } from "@/core";
 import {
+  BuildHealthOptions,
   FileHealth,
   fileHealthSchema,
   ParsedCoverageSummary,
@@ -7,6 +8,7 @@ import {
 } from "../types";
 
 export type FileHealthMap = Record<string, FileHealth>;
+type Signals = Mandatory<BuildHealthOptions, 'signals'>['signals'];
 type Action = { filePath: string; } & (
   | ({
     value: TscDiagnostic;
@@ -15,6 +17,10 @@ type Action = { filePath: string; } & (
   | ({
     value: ParsedCoverageSummary['files'][string];
     type: 'coverage';
+  })
+  | ({
+    value: Signals[string];
+    type: 'signals';
   })
 );
 
@@ -29,6 +35,7 @@ export const reduceFileHealth = ReducerStack.create<
     ({ state, action }) => {
       switch (action.type) {
         case 'coverage': return { coverage: action.value };
+        case 'signals': return { ...action.value };
         case 'tsc-diagnostic': if (action.value.severity === 'error') return {
           tscErrors: [...state.tscErrors, action.value],
         };
@@ -49,6 +56,14 @@ export const reduceCoverageMapping = (
 ) => Object.entries(coverageSummary.files).reduce(
   (state, [filePath, value]) => reduceFileHealthReport.toReducer(
     state, { filePath, type: 'coverage', value }
+  ), state
+);
+export const reduceSignalMapping = (
+  state: Record<string, FileHealth>,
+  signals: Signals
+) => Object.entries(signals).reduce(
+  (state, [filePath, value]) => reduceFileHealthReport.toReducer(
+    state, { filePath, type: 'signals', value }
   ), state
 );
 export const reduceTscMapping = (

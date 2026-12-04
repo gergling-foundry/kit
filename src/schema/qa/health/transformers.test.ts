@@ -29,6 +29,7 @@ describe('transformFileHealthMap', () => {
   it('returns an empty map when there are no diagnostics and no coverage files', () => {
     const result = transformFileHealthMap({
       coverageSummary: { total: null, files: {} },
+      signals: {},
       tscDiagnostics: [],
     });
 
@@ -61,6 +62,7 @@ describe('transformFileHealthMap', () => {
 
     const result = transformFileHealthMap({
       coverageSummary,
+      signals: {},
       tscDiagnostics,
     });
 
@@ -78,6 +80,8 @@ describe('transformFileHealthMap', () => {
       tscErrors: [
         createDiagnostic({ filePath: 'src/shared.ts', line: 12 }),
       ],
+      importedByCount: 0,
+      isAsync: false,
     });
 
     // File with coverage only
@@ -86,6 +90,8 @@ describe('transformFileHealthMap', () => {
       coverage: coverageOnly,
       extraMetrics: {},
       tscErrors: [],
+      importedByCount: 0,
+      isAsync: false,
     });
 
     // File with tsc errors only (coverage remains null)
@@ -96,6 +102,8 @@ describe('transformFileHealthMap', () => {
       tscErrors: [
         createDiagnostic({ filePath: 'src/errors-only.ts', line: 4 }),
       ],
+      importedByCount: 0,
+      isAsync: false,
     });
   });
 
@@ -113,6 +121,7 @@ describe('transformFileHealthMap', () => {
 
     const result = transformFileHealthMap({
       coverageSummary: { total: null, files: {} },
+      signals: {},
       tscDiagnostics: [firstError, secondError],
     });
 

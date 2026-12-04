@@ -11,6 +11,15 @@ export const compareActionableTasks = ComparatorFactory.instantiate<ActionableTa
     }
     // ASC: Lower coverage branch %age is prioritised.
     if (a.kind === 'improve-coverage' && b.kind === 'improve-coverage') {
+      // 1. Synchronous files first (easier for small models to test cleanly)
+      if (a.isAsync !== b.isAsync) {
+        return Number(a.isAsync) - Number(b.isAsync);
+      }
+      // 2. Most-imported files first (highest regression impact)
+      if (a.importedByCount !== b.importedByCount) {
+        return b.importedByCount - a.importedByCount;
+      }
+      // 3. Lowest branch coverage first
       return a.branchPct - b.branchPct;
     }
     return 0;

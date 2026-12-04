@@ -51,6 +51,8 @@ describe('file health reducers', () => {
         coverage: null,
         extraMetrics: {},
         tscErrors: [],
+        importedByCount: 0,
+        isAsync: false,
       });
     });
 
@@ -66,6 +68,9 @@ describe('file health reducers', () => {
         coverage: mockCoverageEntry,
         extraMetrics: {},
         tscErrors: [],
+        importedByCount: 0,
+        isAsync: false,
+
       });
     });
 
@@ -144,6 +149,8 @@ describe('file health reducers', () => {
         coverage: mockCoverageEntry,
         extraMetrics: {},
         tscErrors: [],
+        importedByCount: 0,
+        isAsync: false,
       });
     });
   });
@@ -173,6 +180,8 @@ describe('file health reducers', () => {
         coverage: mockCoverageEntry,
         extraMetrics: {},
         tscErrors: [{ ...mockError, filePath: 'src/shared.ts' }],
+        importedByCount: 0,
+        isAsync: false,
       });
 
       expect(result['src/only-errors.ts']).toEqual({
@@ -180,6 +189,8 @@ describe('file health reducers', () => {
         coverage: null,
         extraMetrics: {},
         tscErrors: [{ ...mockError, filePath: 'src/only-errors.ts' }],
+        importedByCount: 0,
+        isAsync: false,
       });
     });
   });

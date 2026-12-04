@@ -1,35 +1,39 @@
-import { FileCoverageEntry, ParsedCoverageSummary, RawCoverageSummarySchema } from "../types";
-import { normalizeRepoPath } from "./tsc";
+import { normaliseFilePath, ReducerStack } from "@/core";
+import {
+  FileCoverageEntry,
+  ParsedCoverageSummary,
+  RawCoverageSummarySchema
+} from "../types";
+
+const getCleanPath = (rawKey: string, normalisedPrefix?: string) => {
+  const cleanPath = normaliseFilePath(rawKey);
+  if (
+    !normalisedPrefix || !cleanPath.startsWith(normalisedPrefix)
+  ) return cleanPath;
+  return cleanPath.slice(normalisedPrefix.length);
+};
 
 /**
  * Validates and normalizes `coverage-summary.json` into a clean map keyed by normalized file path.
  * Optionally strips a root directory prefix (e.g. `process.cwd()`) if Vitest emitted absolute paths.
  */
-export function parseCoverageSummary(
+export const parseCoverageSummary = (
   input: unknown,
   rootPrefix?: string
-): ParsedCoverageSummary {
+): ParsedCoverageSummary => {
   const raw = RawCoverageSummarySchema.parse(input);
-  const normalizedPrefix = rootPrefix
-    ? `${normalizeRepoPath(rootPrefix).replace(/\/$/, '')}/`
+  const normalisedPrefix = rootPrefix
+    ? `${normaliseFilePath(rootPrefix).replace(/\/$/, '')}/`
     : undefined;
+  const pathCleaner = (rawKey: string) => getCleanPath(
+    rawKey, normalisedPrefix
+  );
+  return ReducerStack.delta<
+    ParsedCoverageSummary, [string, FileCoverageEntry]
+  >(({ action: [rawKey, entry] }) => {
+    if (rawKey === 'total') return { total: entry };
 
-  let total: FileCoverageEntry | null = null;
-  const files: Record<string, FileCoverageEntry> = {};
-
-  for (const [rawKey, entry] of Object.entries(raw)) {
-    if (rawKey === 'total') {
-      total = entry;
-      continue;
-    }
-
-    let cleanPath = normalizeRepoPath(rawKey);
-    if (normalizedPrefix && cleanPath.startsWith(normalizedPrefix)) {
-      cleanPath = cleanPath.slice(normalizedPrefix.length);
-    }
-
-    files[cleanPath] = entry;
-  }
-
-  return { total, files };
+    const cleanPath = pathCleaner(rawKey);
+    return { files: { [cleanPath]: entry } };
+  }).reduce({ files: {}, total: null }, Object.entries(raw));
 }

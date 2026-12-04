@@ -1,13 +1,7 @@
+import { normaliseFilePath } from "@/core";
 import { TscDiagnostic, TscDiagnosticSchema } from "../types";
 
 const TSC_LINE_REGEX = /^(.+?)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s+(.+)$/;
-
-/**
- * Normalizes Windows backslashes to forward slashes so tsc and coverage paths match reliably.
- */
-export function normalizeRepoPath(filePath: string): string {
-  return filePath.replace(/\\/g, '/').replace(/^\.\//, '');
-}
 
 /**
  * Parses raw stdout from `tsc --noEmit --pretty false` into validated diagnostics.
@@ -24,7 +18,7 @@ export function parseTscOutput(rawOutput: string): TscDiagnostic[] {
     if (!match) continue;
 
     const parsed = TscDiagnosticSchema.safeParse({
-      filePath: normalizeRepoPath(match[1]),
+      filePath: normaliseFilePath(match[1]),
       line: match[2],
       column: match[3],
       severity: match[4],
