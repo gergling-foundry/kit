@@ -34,6 +34,8 @@ const makeImproveCoverageTask = (
   reason: 'Low branch coverage',
   branchPct,
   linePct,
+  importedByCount: 0,
+  isAsync: false,
 });
 
 describe('compareActionableTasks', () => {
