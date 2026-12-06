@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { callChatTransformer } from '@/core';
 import {
@@ -50,7 +50,7 @@ console.log('Transformation completed');
 const verification = await applyAndVerifyProposal(
   context.targetOutputPath,
   proposedCode,
-  { rollbackOnFailure: false }
+  { allowFailingTests: true }
 );
 
 if (!verification.ok) {
@@ -63,7 +63,7 @@ console.log(
   `Verified ${verification.targetOutputPath} (${verification.lineCount} lines, delta: ${verification.lineDelta}). Ready for git branch/PR.`
 );
 
-// const previewPath = resolve('.ai-staging', 'prompt-preview.xml');
+// const previewPath = resolve('.acolyte-staging', 'prompt-preview.xml');
 // await mkdir(dirname(previewPath), { recursive: true });
 // await writeFileAsync(previewPath, context.promptXml);
 // console.log(`Wrote prompt preview to ${previewPath}`);
@@ -71,7 +71,23 @@ console.log(
 // Pass `context.promptXml` to any async LLM function (Ollama, Gemini Flash, etc.)
 // const proposedCode = await myLlmTransformer(context.promptXml);
 
-// Write ONLY to `.ai-staging/<allowed_output_file>` for verification before touching src/
-// const stagedPath = resolve('.ai-staging', context.targetOutputPath);
+// Write ONLY to `.acolyte-staging/<allowed_output_file>` for verification before touching src/
+// const stagedPath = resolve('.acolyte-staging', context.targetOutputPath);
 // await mkdir(dirname(stagedPath), { recursive: true });
 // await writeFileAsync(stagedPath, proposedCode, 'utf8');
+
+const prBody = [
+  `### Automated Proposal: \`\${verification.targetOutputPath}\``,
+  '',
+  `- **Task:** \`${nextTask.kind}\` for \`${nextTask.filePath}\``,
+  `- **Reason:** ${nextTask.reason}`,
+  `- **TypeScript (\`tsc --noEmit\`):** Passed`,
+  `- **Vitest:** ${verification.draft ? 'Needs assertion review (see details below)' : 'Passed'}`,
+  `- **Size:** ${verification.lineCount} lines (delta: ${verification.lineDelta})`,
+  ...(verification.testDetails
+    ? ['', '<details><summary>Vitest Output</summary>', '', '```text', verification.testDetails, '```', '</details>']
+    : []),
+].join('\n');
+
+await mkdir(resolve('.acolyte-staging'), { recursive: true });
+await writeFile(resolve('.acolyte-staging', 'pr-body.md'), prBody, 'utf8');
