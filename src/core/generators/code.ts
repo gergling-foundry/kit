@@ -1,34 +1,13 @@
-export interface ChatCompletionConfig {
-  baseUrl: string;
-  apiKey?: string;
-  model: string;
-  systemPrompt?: string;
-  temperature?: number;
-}
+import { extractCodeBlock } from "../string";
+import { readChatStream } from "./stream";
+import { ChatCompletionConfig } from "./types";
 
-const DEFAULT_SYSTEM_PROMPT =
-  'You are a strict code transformer. Output ONLY valid code for the requested target file. Do not wrap output in markdown fences or add explanations.';
-
-/**
- * Strips leading/trailing markdown code fences if a model includes them despite instructions.
- */
-export function stripCodeFences(raw: string): string {
-  return raw
-    .replace(/^```[a-zA-Z0-9_-]*\(\r?\n?/, '').replace(/\r\)?\n?```$/, '')
-    .trim();
-}
-
-/**
- * Extracts code from a fenced markdown block if present, or returns trimmed raw text.
- */
-export function extractCodeBlock(raw: string): string {
-  const fenced = /```(?:ts|typescript|js|javascript)?\(\r\)?\n([\s\(\S\)]*?)```/i.exec(raw);
-  if (fenced?.[1]) {
-    return fenced[1].trim();
-  }
-  return raw.trim();
-}
-
+export const DEFAULT_SYSTEM_PROMPT = [
+  'You are a strict code transformer.',
+  'Output ONLY valid code for the requested target file.',
+  'Do not wrap output in markdown fences or add explanations.',
+  'Coverage can be sacrificed for validity.'
+].join(' ');
 
 /**
  * Provider-agnostic, zero-dependency OpenAI-compatible chat completion caller.
@@ -49,6 +28,8 @@ export async function callChatTransformer(
     body: JSON.stringify({
       model: config.model,
       temperature: config.temperature ?? 0.1,
+      max_tokens: config.maxTokens ?? 1500,
+      stream: true,
       messages: [
         { role: 'system', content: config.systemPrompt ?? DEFAULT_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -60,11 +41,19 @@ export async function callChatTransformer(
     throw new Error(`LLM request failed (${response.status}): ${await response.text()}`);
   }
 
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
+  if (!response.body) {
+    throw new Error('LLM response body was empty.');
+  }
 
-  const content = data.choices?.[0]?.message?.content;
+  // TODO: This needs a transformer parameter, which could be zod-based, but in
+  // our case, we need to take the unknown contents of the JSON response and
+  // put it through a function with a predictable output.
+  // const data = (await response.json()) as {
+  //   choices?: Array<{ message?: { content?: string } }>;
+  // };
+
+  // const content = data.choices?.[0]?.message?.content;
+  const content = await readChatStream(response.body);
   if (!content) {
     throw new Error('LLM returned an empty completion response.');
   }
