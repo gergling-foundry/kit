@@ -37,9 +37,9 @@ jobs:
 
       - name: Run Acolyte proposal pipeline
         env:
-          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://github.ai' }}
-          LLM_API_KEY: ${{ secrets.GITHUB_TOKEN }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'openai/gpt-4.1-mini' }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai' }}
+          LLM_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-3.8-flash' }}
         run: npx tsx scripts/acolyte-propose.ts
 
       - name: Read generated PR body
